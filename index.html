@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Recibos Aitana</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root { --primary: #1a2a6c; --accent: #b21f1f; }
+        body { font-family: -apple-system, system-ui, sans-serif; background: #f4f7f6; margin: 0; padding: 15px; display: flex; flex-direction: column; align-items: center; }
+        
+        .no-print-area { width: 100%; max-width: 400px; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); margin-bottom: 20px; box-sizing: border-box; }
+        h2 { margin: 0 0 15px 0; font-size: 18px; color: var(--primary); text-align: center; }
+        
+        label { display: block; font-size: 12px; font-weight: bold; margin: 10px 0 5px; color: #666; }
+        select, input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; background: #fafafa; margin-bottom: 5px; box-sizing: border-box; }
+        
+        .btn-generate { width: 100%; background: var(--primary); color: white; border: none; padding: 15px; border-radius: 10px; font-size: 16px; font-weight: bold; margin-top: 15px; cursor: pointer; }
+
+        /* Estilo del Recibo para PDF */
+        #recibo-formato { 
+            width: 350px; background: white; padding: 30px; position: relative; border: 1px solid #eee; 
+            display: block; margin: 0 auto; box-sizing: border-box;
+        }
+        
+        .watermark { 
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-45deg);
+            font-size: 70px; font-weight: 900; color: rgba(0,0,0,0.03); z-index: 0; pointer-events: none;
+        }
+
+        .header { text-align: center; border-bottom: 2px solid var(--primary); padding-bottom: 10px; margin-bottom: 15px; position: relative; }
+        .header h1 { margin: 0; font-size: 22px; color: var(--primary); }
+        
+        .folio-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 20px; font-weight: bold; }
+        .item { margin-bottom: 15px; position: relative; z-index: 1; }
+        .label-view { font-size: 10px; color: #888; text-transform: uppercase; }
+        .value-view { font-size: 16px; font-weight: 600; border-bottom: 1px solid #f0f0f0; display: block; padding-top: 2px; }
+
+        .monto-total { background: var(--primary); color: white; text-align: center; padding: 15px; border-radius: 8px; margin: 20px 0; font-size: 24px; font-weight: bold; }
+        
+        .footer { text-align: center; font-size: 10px; color: #666; margin-top: 20px; }
+        .signature { margin-top: 30px; border-top: 1px solid #000; display: inline-block; width: 150px; padding-top: 5px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="no-print-area">
+        <h2>Panel Aitana</h2>
+        <label>Residente:</label>
+        <select id="residente" onchange="update()">
+            <option value="1|Jorge López Castañeda|3700">Casa 1 - Jorge López</option>
+            <option value="2|Keyseling Camargo|3900">Casa 2 - Keyseling Camargo</option>
+            <option value="3|Salvador Mecalco Rubio|3700">Casa 3 - Salvador Mecalco</option>
+            <option value="4|Omar Garduño|3700">Casa 4 - Omar Garduño</option>
+            <option value="5|Gustavo Rojas Salazar|3700">Casa 5 - Gustavo Rojas</option>
+            <option value="6|Adrián Torres Barragán|3600">Casa 6 - Adrián Torres</option>
+            <option value="7|Alejandra Rodríguez Cerda|3900">Casa 7 - Alejandra Rodríguez</option>
+            <option value="8|José Juan Hernández|4900">Casa 8 - José Juan Hernández</option>
+        </select>
+
+        <label>Mes:</label>
+        <select id="mes" onchange="update()">
+            <option>Enero</option><option>Febrero</option><option>Marzo</option>
+            <option>Abril</option><option>Mayo</option><option>Junio</option>
+            <option>Julio</option><option>Agosto</option><option>Septiembre</option>
+            <option>Octubre</option><option>Noviembre</option><option>Diciembre</option>
+        </select>
+
+        <button class="btn-generate" onclick="downloadPDF()">Descargar PDF</button>
+    </div>
+
+    <div id="recibo-formato">
+        <div class="watermark">AITANA</div>
+        <div class="header">
+            <h1>RESIDENCIAL AITANA</h1>
+            <div style="font-size: 10px;">Comprobante de Administración</div>
+        </div>
+        
+        <div class="folio-row">
+            <span>FECHA: <span id="viewFecha"></span></span>
+            <span style="color:var(--accent)">FOLIO: <span id="viewFolio"></span></span>
+        </div>
+
+        <div class="item">
+            <span class="label-view">Residente</span>
+            <span class="value-view" id="viewNombre"></span>
+        </div>
+        <div class="item">
+            <span class="label-view">Ubicación</span>
+            <span class="value-view">Casa # <span id="viewCasa"></span></span>
+        </div>
+        <div class="item">
+            <span class="label-view">Concepto</span>
+            <span class="value-view">Mantenimiento <span id="viewMes"></span> 2026</span>
+        </div>
+
+        <div class="monto-total">
+            $<span id="viewMonto"></span>.00 MXN
+        </div>
+
+        <div class="footer">
+            <p>"Recibo con validez oficial y de control interno."</p>
+            <div class="signature">ADMINISTRACIÓN</div>
+            <p style="margin-top:10px;">Aitana - Calidad de Vida</p>
+        </div>
+    </div>
+
+    <script>
+        function update() {
+            const [casa, nombre, monto] = document.getElementById('residente').value.split('|');
+            const mes = document.getElementById('mes').value;
+            const hoy = new Date();
+            const fechaStr = hoy.getDate().toString().padStart(2, '0') + '/' + (hoy.getMonth()+1).toString().padStart(2, '0') + '/' + hoy.getFullYear();
+            
+            const mesIdx = (document.getElementById('mes').selectedIndex + 1).toString().padStart(2, '0');
+            const folio = `2026${mesIdx}-${casa.padStart(2, '0')}`;
+
+            document.getElementById('viewNombre').innerText = nombre;
+            document.getElementById('viewCasa').innerText = casa;
+            document.getElementById('viewMonto').innerText = Number(monto).toLocaleString();
+            document.getElementById('viewMes').innerText = mes;
+            document.getElementById('viewFecha').innerText = fechaStr;
+            document.getElementById('viewFolio').innerText = folio;
+        }
+
+        function downloadPDF() {
+            const element = document.getElementById('recibo-formato');
+            const nombre = document.getElementById('viewNombre').innerText;
+            const opt = {
+                margin: 0,
+                filename: `Recibo_Aitana_${nombre}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 3 },
+                jsPDF: { unit: 'mm', format: [100, 150], orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(element).save();
+        }
+
+        document.getElementById('mes').selectedIndex = new Date().getMonth();
+        update();
+    </script>
+</body>
+</html>
